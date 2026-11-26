@@ -19,7 +19,7 @@ flowchart LR
   E -->|approved| G[Outlook DRAFT<br/>a person sends it]
   E -->|rejected or<br/>expired| I[Recorded, no draft]
   C --> J[Flow C<br/>daily summary in Teams]
-  W[Website visitor] --> K[Copilot Studio agent<br/>answers from SharePoint]
+  W[Staff or signed-in customer<br/>in Teams or a portal] --> K[Copilot Studio agent<br/>answers from SharePoint]
   K -->|asks for a person| C
 ```
 
@@ -59,7 +59,7 @@ npm run simulate
 That runs 20 invented emails through classification, the approval queue, draft replies and the daily summary, and prints the result. The committed run is in [examples/simulator-output.md](examples/simulator-output.md).
 
 ```bash
-npm test                      # 56 tests
+npm test                      # 57 tests
 npm run validate              # flow JSON and YAML checks
 npm run graph -- --mock       # read the fixture mailbox through the Graph script
 npm run simulate:write        # regenerate examples/simulator-output.md
@@ -73,7 +73,7 @@ The short version, with the full steps in the [import guide](docs/import-guide.m
 
 1. Create a solution with the `g2g` publisher prefix in a Dev environment that has Dataverse.
 2. Create the SharePoint list, the Teams channel, the shared mailbox and the Azure OpenAI deployment.
-3. Add the environment variables and four connection references listed in [power-automate/connections.md](power-automate/connections.md).
+3. Add the environment variables and five connection references listed in [power-automate/connections.md](power-automate/connections.md).
 4. Load the three flow files (Dataverse Web API with `npm run payload`, or pack a solution with the Power Platform CLI).
 5. Build the agent in Copilot Studio from [copilot-studio/agent.yaml](copilot-studio/agent.yaml).
 6. Run the smoke test at the end of the guide.

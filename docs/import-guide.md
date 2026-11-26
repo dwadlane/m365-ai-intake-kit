@@ -45,11 +45,11 @@ Prefer Dataverse? Create a table with the same columns and replace the three Sha
 
 ## 3. Add Environment Variables
 
-In the solution, add one environment variable per row in the table in [connections.md](../power-automate/connections.md#environment-variables). Use the schema names exactly, for example `g2g_SharedMailboxAddress`. Give the Azure OpenAI key the type Secret and back it with Azure Key Vault. The flow files read each one as `@parameters('Display Name (schema_name)')`.
+In the solution, add one environment variable per row in the table in [connections.md](../power-automate/connections.md#environment-variables). Use the schema names exactly, for example `g2g_SharedMailboxAddress`. Text variables are read in the flows as `@parameters('Display Name (schema_name)')`. The Azure OpenAI key is different: give it the type Secret, back it with Azure Key Vault, and let the service account read it. The flows fetch it at run time with the Dataverse action `RetrieveEnvironmentVariableSecretValue`, because a secret cannot be read through a plain parameter. Grant the Dataverse environment access to the vault first (see Microsoft Learn, environment variables with Azure Key Vault secrets).
 
 ## 4. Add Connection References
 
-Add four connection references to the solution and bind each to a connection owned by the service account.
+Add five connection references to the solution and bind each to a connection owned by the service account.
 
 | Display name | Logical name | Connector |
 | --- | --- | --- |
@@ -57,6 +57,7 @@ Add four connection references to the solution and bind each to a connection own
 | Intake SharePoint | `g2g_sharedsharepointonline_intake` | SharePoint |
 | Intake Teams | `g2g_sharedteams_intake` | Microsoft Teams |
 | Intake Approvals | `g2g_sharedapprovals_intake` | Approvals |
+| Intake Dataverse | `g2g_shareddataverse_intake` | Microsoft Dataverse |
 
 ## 5. Bring In The Flows
 
@@ -94,7 +95,7 @@ The agent spec in `copilot-studio/agent.yaml` is a build guide, not an import fi
 
 1. In Copilot Studio create a new agent, add the instructions from the spec, and add the SharePoint knowledge source with the approved answers library.
 2. Turn on generative answers and keep the answer source limited to the knowledge source.
-3. Create the three topics in the designer using the trigger phrases and nodes in the spec. The three agent flows named in the spec (Create Quote Request, Get Booking Status, Create Callback Request) are small Power Automate flows that write to the same `Intake Items` list.
+3. Set the agent authentication to Authenticate with Microsoft and publish to Teams or an authenticated page. SharePoint knowledge answers as the signed in user, so anonymous website visitors get no SharePoint answers (see the note in `copilot-studio/README.md`). Then create the three topics in the designer using the trigger phrases and nodes in the spec. The three agent flows named in the spec (Create Quote Request, Get Booking Status, Create Callback Request) are small Power Automate flows that write to the same `Intake Items` list.
 4. Paste the 30 test utterances into the test pane and check each lands on the right topic.
 5. Add the escalation rules from the `escalation` block. Publish to a test channel first.
 

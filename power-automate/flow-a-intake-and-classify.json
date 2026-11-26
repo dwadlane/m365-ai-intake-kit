@@ -27,6 +27,15 @@
         "api": {
           "name": "shared_teams"
         }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "g2g_shareddataverse_intake"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
       }
     },
     "definition": {
@@ -89,13 +98,6 @@
           "metadata": {
             "schemaName": "g2g_AzureOpenAIDeployment"
           }
-        },
-        "Azure OpenAI Key (g2g_AzureOpenAIKey)": {
-          "defaultValue": "",
-          "type": "String",
-          "metadata": {
-            "schemaName": "g2g_AzureOpenAIKey"
-          }
         }
       },
       "triggers": {
@@ -109,9 +111,8 @@
             },
             "parameters": {
               "mailboxAddress": "@parameters('Shared Mailbox Address (g2g_SharedMailboxAddress)')",
-              "folderPath": "Inbox",
+              "folderId": "Inbox",
               "importance": "Any",
-              "fetchOnlyWithAttachment": false,
               "includeAttachments": false
             },
             "authentication": "@parameters('$authentication')"
@@ -142,9 +143,37 @@
           "type": "Scope",
           "runAfter": {},
           "actions": {
+            "Get_Azure_OpenAI_Key": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "PerformUnboundAction",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "actionName": "RetrieveEnvironmentVariableSecretValue",
+                  "item/EnvironmentVariableName": "g2g_AzureOpenAIKey"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {},
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
             "Compose_Email_Excerpt": {
               "type": "Compose",
-              "runAfter": {},
+              "runAfter": {
+                "Get_Azure_OpenAI_Key": [
+                  "Succeeded"
+                ]
+              },
               "inputs": "@take(coalesce(triggerOutputs()?['body/body'], triggerOutputs()?['body/bodyPreview'], ''), 4000)"
             },
             "Classify_Inquiry": {
@@ -153,7 +182,7 @@
                 "method": "POST",
                 "uri": "@{parameters('Azure OpenAI Endpoint (g2g_AzureOpenAIEndpoint)')}/openai/deployments/@{parameters('Azure OpenAI Deployment (g2g_AzureOpenAIDeployment)')}/chat/completions?api-version=2024-10-21",
                 "headers": {
-                  "api-key": "@parameters('Azure OpenAI Key (g2g_AzureOpenAIKey)')",
+                  "api-key": "@outputs('Get_Azure_OpenAI_Key')?['body/EnvironmentVariableSecretValue']",
                   "Content-Type": "application/json"
                 },
                 "body": {

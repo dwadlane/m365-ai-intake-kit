@@ -15,7 +15,8 @@ These are authored as exportable definitions. They have not yet been exported fr
 - Names are in the form `Display Name (g2g_SchemaName)` for environment variables and are read with `@parameters('...')`.
 - `runAfter` chains actions. The escalation uses `"TimedOut"` on the first approval wait.
 - Every flow wraps its work in a Scope, and a second Scope runs only on `Failed` or `TimedOut` and posts a link to the failed run in Teams.
-- Secrets are hidden from run history with `runtimeConfiguration.secureData` on the Azure OpenAI actions.
-- No action sends email. Flow B uses `DraftEmail_V2`. CI fails if any Outlook operation with "send", "reply" or "forward" in its id is added.
+- The Azure OpenAI key is a secret environment variable. Each flow reads it with the Dataverse unbound action `RetrieveEnvironmentVariableSecretValue`, and `runtimeConfiguration.secureData` hides it from run history.
+- The approval waits are `OpenApiConnectionWebhook` actions with a `limit.timeout`, the shape Power Automate uses for "Wait for an approval".
+- No action sends email. Flow B uses `DraftEmail`. CI fails if any Outlook operation with "send", "reply" or "forward" in its id is added.
 
 Check the files any time with `npm run validate:flows`.

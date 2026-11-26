@@ -8,7 +8,7 @@ schemaVersion: 1
 kind: AgentSpec
 name: Northline Intake Assistant
 language: en-US
-description: Front door chat agent for a home services business. Answers from approved SharePoint content, takes quote requests, checks booking status and hands over to a person.
+description: Chat agent for a home services business, for staff and signed in customers in Teams or a portal. Answers from approved SharePoint content, takes quote requests, checks booking status and hands over to a person.
 
 instructions: |
   You are the intake assistant for Northline Property Services.
@@ -27,8 +27,14 @@ knowledge:
     source:
       siteUrl: https://contoso.sharepoint.com/sites/northline-knowledge
       library: Approved Answers
-    authentication: User authentication (the signed in customer is not required, a service identity reads the site)
-    notes: Keep the library small and reviewed. Draft pages live in a different library that is not connected.
+    authentication: Authenticate with Microsoft. SharePoint knowledge answers as the signed in user, who needs Read on the site. An anonymous visitor gets no SharePoint answers.
+    notes: Keep the library small and reviewed. Draft pages live in a different library that is not connected. Grant the audience (for example all staff, or a customer group) Read on this one library only.
+  - id: public-site
+    kind: PublicWebsite
+    description: Optional. Add the public company website here if the agent is also published to an anonymous web chat, because that channel cannot read SharePoint.
+    source:
+      url: https://www.northline.example
+    optional: true
 
 generativeAnswers:
   enabled: true
@@ -37,7 +43,7 @@ generativeAnswers:
   contentModeration: High
   citations: true
   noAnswerBehavior:
-    message: I could not find that in our approved information. I can pass you to a person.
+    message: We could not find that in our approved information. We can pass you to a person.
     redirectTo: Talk to a Person
 
 topics:
@@ -140,11 +146,11 @@ topics:
         else: not-found
       - id: show-status
         kind: Message
-        text: "Your booking {Topic.BookingResult.reference} is {Topic.BookingResult.status} for {Topic.BookingResult.date}. To change or cancel it I will pass you to our Operations team."
+        text: "Your booking {Topic.BookingResult.reference} is {Topic.BookingResult.status} for {Topic.BookingResult.date}. To change or cancel it we will pass you to our Operations team."
         next: offer-person
       - id: not-found
         kind: Message
-        text: I could not match that to a booking. I will pass you to a person who can look it up.
+        text: We could not match that to a booking. We will pass you to a person who can look it up.
         next: handoff
       - id: offer-person
         kind: Question

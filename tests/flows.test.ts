@@ -55,6 +55,18 @@ describe("flow definitions", () => {
     const scope = flow.properties.definition.actions.Scope_Approval.actions;
     expect(scope.Wait_For_Approval.limit.timeout).toBe("PT2H");
     expect(scope.Escalate_To_Manager.runAfter.Wait_For_Approval).toEqual(["TimedOut"]);
-    expect(scope.Condition_Approved.actions.Create_Reply_Draft_In_Outlook.inputs.host.operationId).toBe("DraftEmail_V2");
+    expect(scope.Condition_Approved.actions.Create_Reply_Draft_In_Outlook.inputs.host.operationId).toBe("DraftEmail");
+  });
+
+  it("waits for approvals with webhook actions and keeps the AI key out of plain parameters", () => {
+    const a = load("flow-a-intake-and-classify.json");
+    const b = load("flow-b-approve-draft-escalate.json");
+    const scope = b.properties.definition.actions.Scope_Approval.actions;
+    expect(scope.Wait_For_Approval.type).toBe("OpenApiConnectionWebhook");
+    expect(scope.Wait_For_Approval_After_Escalation.type).toBe("OpenApiConnectionWebhook");
+    for (const flow of [a, b]) {
+      const params = Object.keys(flow.properties.definition.parameters);
+      expect(params.some((p) => p.includes("g2g_AzureOpenAIKey"))).toBe(false);
+    }
   });
 });

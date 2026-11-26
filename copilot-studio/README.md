@@ -14,6 +14,10 @@ It is a spec, not an export. Build it in the designer by working down the file.
 | `escalation` | The Talk to a Person topic plus the Escalate system topic pointed at it |
 | `testing.testUtterances` | Test your agent pane |
 
+## Who Can Talk To It
+
+SharePoint knowledge runs as the signed in user, and the agent is set to Authenticate with Microsoft. Published to Teams or an authenticated page, it works for people with Read on the knowledge library. An anonymous web chat cannot read SharePoint. For that channel, add the public website as a knowledge source (the optional `public-site` entry in the spec) and keep the SharePoint answers for signed in users.
+
 ## Topics
 
 - **Get a Quote** collects service, suburb and email, checks the service area against the knowledge source, then writes an `Intake Items` row. It never quotes a price in chat.

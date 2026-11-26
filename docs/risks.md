@@ -28,7 +28,7 @@ Add a concurrency limit on the trigger if a mailbox can receive bursts, and set 
 | Risk | Detail | Mitigation |
 | --- | --- | --- |
 | The `Http` connector is blocked or in the wrong group | Many tenants block HTTP, or place it in Non-business while SharePoint and Outlook are Business. A flow cannot mix the groups, so the flow fails to save or turn on | Ask the tenant admin early. Either move the connector, create an environment specific policy, or use the AI Builder alternative below |
-| Teams, Outlook and SharePoint in different groups | Same problem for the core connectors | Confirm all four connectors in this kit sit in the Business group of the environment's policy |
+| Teams, Outlook and SharePoint in different groups | Same problem for the core connectors | Confirm all five connectors in this kit (Outlook, SharePoint, Teams, Approvals, Dataverse) sit in the Business group of the environment's policy |
 | Endpoint filtering | A policy can allow HTTP only to listed addresses | Add your Azure OpenAI endpoint host to the allow list |
 | Customer text leaves Microsoft 365 for your Azure OpenAI resource | The classification and draft prompts contain email text | Use a resource in the region you need, set content logging to match your policy, and keep prompts to the excerpt, not whole threads |
 
@@ -51,5 +51,6 @@ Add a concurrency limit on the trigger if a mailbox can receive bursts, and set 
 | A model misclassifies and a customer waits | Low confidence and instruction-like text set `NeedsReview` and show on the card. A person sees every item either way |
 | A prompt injection in an email | The prompts mark the email as untrusted data, the output is parsed against a fixed schema, an unknown category falls back to `quote`, and the reply is only ever a draft that a person reads |
 | The approver is away | The 2 hour escalation posts to the channel naming the manager. Add a second approver in `g2g_ApproverEmails` |
-| The draft lands in the wrong mailbox | `DraftEmail_V2` writes to the connection owner's Drafts. If drafts must sit in the shared mailbox, create them with Microsoft Graph `createReply` against the shared mailbox (see the [Graph script](../graph/README.md)) |
+| The draft lands in the wrong mailbox | `DraftEmail` writes to the connection owner's Drafts. If drafts must sit in the shared mailbox, create them with Microsoft Graph `createReply` against the shared mailbox (see the [Graph script](../graph/README.md)) |
+| The agent is published to an anonymous web chat | SharePoint knowledge answers as the signed in user, so anonymous visitors get no SharePoint answers. Publish to Teams or an authenticated page, or add the public website as a knowledge source for the anonymous channel |
 | A maker edits a flow in Prod | Managed solutions block this. See [ALM notes](alm.md) |

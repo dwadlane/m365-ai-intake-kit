@@ -36,6 +36,15 @@
         "api": {
           "name": "shared_approvals"
         }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "g2g_shareddataverse_intake"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
       }
     },
     "definition": {
@@ -105,13 +114,6 @@
           "metadata": {
             "schemaName": "g2g_AzureOpenAIDeployment"
           }
-        },
-        "Azure OpenAI Key (g2g_AzureOpenAIKey)": {
-          "defaultValue": "",
-          "type": "String",
-          "metadata": {
-            "schemaName": "g2g_AzureOpenAIKey"
-          }
         }
       },
       "triggers": {
@@ -166,13 +168,37 @@
             ]
           },
           "actions": {
+            "Get_Azure_OpenAI_Key": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "PerformUnboundAction",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "actionName": "RetrieveEnvironmentVariableSecretValue",
+                  "item/EnvironmentVariableName": "g2g_AzureOpenAIKey"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {},
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
             "Generate_Reply_Text": {
               "type": "Http",
               "inputs": {
                 "method": "POST",
                 "uri": "@{parameters('Azure OpenAI Endpoint (g2g_AzureOpenAIEndpoint)')}/openai/deployments/@{parameters('Azure OpenAI Deployment (g2g_AzureOpenAIDeployment)')}/chat/completions?api-version=2024-10-21",
                 "headers": {
-                  "api-key": "@parameters('Azure OpenAI Key (g2g_AzureOpenAIKey)')",
+                  "api-key": "@outputs('Get_Azure_OpenAI_Key')?['body/EnvironmentVariableSecretValue']",
                   "Content-Type": "application/json"
                 },
                 "body": {
@@ -205,7 +231,11 @@
                   ]
                 }
               },
-              "runAfter": {}
+              "runAfter": {
+                "Get_Azure_OpenAI_Key": [
+                  "Succeeded"
+                ]
+              }
             },
             "Compose_Reply_Text": {
               "type": "Compose",
@@ -243,7 +273,7 @@
               }
             },
             "Wait_For_Approval": {
-              "type": "OpenApiConnection",
+              "type": "OpenApiConnectionWebhook",
               "inputs": {
                 "host": {
                   "connectionName": "shared_approvals",
@@ -319,7 +349,7 @@
               }
             },
             "Wait_For_Approval_After_Escalation": {
-              "type": "OpenApiConnection",
+              "type": "OpenApiConnectionWebhook",
               "inputs": {
                 "host": {
                   "connectionName": "shared_approvals",
@@ -405,14 +435,14 @@
                   "inputs": {
                     "host": {
                       "connectionName": "shared_office365",
-                      "operationId": "DraftEmail_V2",
+                      "operationId": "DraftEmail",
                       "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
                     },
                     "parameters": {
-                      "emailMessage/To": "@triggerOutputs()?['body/FromAddress']",
-                      "emailMessage/Subject": "Re: @{triggerOutputs()?['body/Title']}",
-                      "emailMessage/Body": "<p>@{replace(outputs('Compose_Reply_Text'), decodeUriComponent('%0A'), '<br>')}</p>",
-                      "emailMessage/Importance": "Normal"
+                      "To": "@triggerOutputs()?['body/FromAddress']",
+                      "Subject": "Re: @{triggerOutputs()?['body/Title']}",
+                      "Body": "<p>@{replace(outputs('Compose_Reply_Text'), decodeUriComponent('%0A'), '<br>')}</p>",
+                      "Importance": "Normal"
                     },
                     "authentication": "@parameters('$authentication')"
                   }
