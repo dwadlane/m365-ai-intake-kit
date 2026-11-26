@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/dwadlane/m365-ai-intake-kit/schemas/flow.schema.json",
+  "title": "Minimal Power Automate cloud flow export (Logic Apps workflow definition)",
+  "description": "Checks the structure that matters for import. It is deliberately smaller than the full Microsoft schema.",
+  "type": "object",
+  "required": ["properties", "schemaVersion"],
+  "properties": {
+    "schemaVersion": { "type": "string" },
+    "properties": {
+      "type": "object",
+      "required": ["connectionReferences", "definition"],
+      "properties": {
+        "connectionReferences": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["connection", "api"],
+            "properties": {
+              "connection": {
+                "type": "object",
+                "required": ["connectionReferenceLogicalName"]
+              },
+              "api": { "type": "object", "required": ["name"] }
+            }
+          }
+        },
+        "definition": {
+          "type": "object",
+          "required": ["$schema", "contentVersion", "parameters", "triggers", "actions"],
+          "properties": {
+            "$schema": { "type": "string", "pattern": "workflowdefinition\\.json#$" },
+            "contentVersion": { "type": "string" },
+            "parameters": { "type": "object" },
+            "triggers": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": { "$ref": "#/definitions/node" }
+            },
+            "actions": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": { "$ref": "#/definitions/node" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "node": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string" },
+        "runAfter": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": { "enum": ["Succeeded", "Failed", "Skipped", "TimedOut"] },
+            "minItems": 1
+          }
+        }
+      }
+    }
+  }
+}

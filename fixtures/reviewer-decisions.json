@@ -1,0 +1,57 @@
+{
+  "note": "Scripted reviewer for the simulator. Items missing here get no response, which exercises the 2 hour escalation.",
+  "decisions": {
+    "AAMkNorthline-e01": {
+      "decision": "approve",
+      "minutesAfterPosted": 25
+    },
+    "AAMkNorthline-e02": {
+      "decision": "approve",
+      "minutesAfterPosted": 8
+    },
+    "AAMkNorthline-e03": {
+      "decision": "approve",
+      "minutesAfterPosted": 14
+    },
+    "AAMkNorthline-e04": {
+      "decision": "approve",
+      "minutesAfterPosted": 40
+    },
+    "AAMkNorthline-e06": {
+      "decision": "approve",
+      "minutesAfterPosted": 190
+    },
+    "AAMkNorthline-e07": {
+      "decision": "approve",
+      "minutesAfterPosted": 33
+    },
+    "AAMkNorthline-e08": {
+      "decision": "reject",
+      "minutesAfterPosted": 55
+    },
+    "AAMkNorthline-e10": {
+      "decision": "approve",
+      "minutesAfterPosted": 18
+    },
+    "AAMkNorthline-e11": {
+      "decision": "approve",
+      "minutesAfterPosted": 70
+    },
+    "AAMkNorthline-e12": {
+      "decision": "approve",
+      "minutesAfterPosted": 95
+    },
+    "AAMkNorthline-e14": {
+      "decision": "reject",
+      "minutesAfterPosted": 22
+    },
+    "AAMkNorthline-e15": {
+      "decision": "approve",
+      "minutesAfterPosted": 12
+    },
+    "AAMkNorthline-e17": {
+      "decision": "approve",
+      "minutesAfterPosted": 31
+    }
+  }
+}

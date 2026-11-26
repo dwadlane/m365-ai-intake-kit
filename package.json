@@ -1,0 +1,30 @@
+{
+  "name": "m365-ai-intake-kit",
+  "version": "0.1.0",
+  "description": "Shared inbox to approved reply in Microsoft 365: Power Automate flows, a Copilot Studio agent and a local simulator.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "simulate": "tsx simulator/src/cli.ts run",
+    "simulate:write": "tsx simulator/src/cli.ts run --out examples/simulator-output.md",
+    "graph": "tsx graph/src/cli.ts",
+    "validate:flows": "tsx scripts/validate-flows.ts",
+    "validate:yaml": "tsx scripts/validate-yaml.ts",
+    "validate": "npm run validate:flows && npm run validate:yaml",
+    "payload": "tsx scripts/make-dataverse-payload.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "ajv": "^8.17.1",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0",
+    "yaml": "^2.6.0"
+  }
+}

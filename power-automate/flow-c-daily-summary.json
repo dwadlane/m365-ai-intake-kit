@@ -1,0 +1,302 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "g2g_sharedsharepointonline_intake"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_teams": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "g2g_sharedteams_intake"
+        },
+        "api": {
+          "name": "shared_teams"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "undefined",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Intake Site URL (g2g_IntakeSiteUrl)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "g2g_IntakeSiteUrl"
+          }
+        },
+        "Intake List Name (g2g_IntakeListName)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "g2g_IntakeListName"
+          }
+        },
+        "Team ID (g2g_TeamId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "g2g_TeamId"
+          }
+        },
+        "Channel ID (g2g_ChannelId)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "g2g_ChannelId"
+          }
+        }
+      },
+      "triggers": {
+        "Every_Weekday_At_5pm": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Week",
+            "interval": 1,
+            "schedule": {
+              "weekDays": [
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday"
+              ],
+              "hours": [
+                "17"
+              ],
+              "minutes": [
+                "0"
+              ]
+            },
+            "timeZone": "AUS Eastern Standard Time"
+          },
+          "metadata": {
+            "operationMetadataId": "6f0c1d1e-0a53-4c53-9f0e-2b1a7d9c1c03"
+          }
+        }
+      },
+      "actions": {
+        "Scope_Summary": {
+          "type": "Scope",
+          "runAfter": {},
+          "actions": {
+            "Compose_Since": {
+              "type": "Compose",
+              "runAfter": {},
+              "inputs": "@addDays(utcNow(), -1, 'yyyy-MM-ddTHH:mm:ssZ')"
+            },
+            "Get_Items_Last_24h": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "GetItems",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline"
+                },
+                "parameters": {
+                  "dataset": "@parameters('Intake Site URL (g2g_IntakeSiteUrl)')",
+                  "table": "@parameters('Intake List Name (g2g_IntakeListName)')",
+                  "$filter": "Created ge '@{outputs('Compose_Since')}'",
+                  "$top": 500
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Compose_Since": [
+                  "Succeeded"
+                ]
+              },
+              "runtimeConfiguration": {
+                "paginationPolicy": {
+                  "minimumItemCount": 500
+                }
+              }
+            },
+            "Filter_Quotes": {
+              "type": "Query",
+              "runAfter": {
+                "Get_Items_Last_24h": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "from": "@outputs('Get_Items_Last_24h')?['body/value']",
+                "where": "@equals(item()?['Category/Value'], 'quote')"
+              }
+            },
+            "Filter_Bookings": {
+              "type": "Query",
+              "runAfter": {
+                "Filter_Quotes": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "from": "@outputs('Get_Items_Last_24h')?['body/value']",
+                "where": "@equals(item()?['Category/Value'], 'booking')"
+              }
+            },
+            "Filter_Complaints": {
+              "type": "Query",
+              "runAfter": {
+                "Filter_Bookings": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "from": "@outputs('Get_Items_Last_24h')?['body/value']",
+                "where": "@equals(item()?['Category/Value'], 'complaint')"
+              }
+            },
+            "Filter_Spam": {
+              "type": "Query",
+              "runAfter": {
+                "Filter_Complaints": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "from": "@outputs('Get_Items_Last_24h')?['body/value']",
+                "where": "@equals(item()?['Category/Value'], 'spam')"
+              }
+            },
+            "Filter_Drafted": {
+              "type": "Query",
+              "runAfter": {
+                "Filter_Spam": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "from": "@outputs('Get_Items_Last_24h')?['body/value']",
+                "where": "@equals(item()?['Status/Value'], 'Drafted')"
+              }
+            },
+            "Filter_Still_Waiting": {
+              "type": "Query",
+              "runAfter": {
+                "Filter_Drafted": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "from": "@outputs('Get_Items_Last_24h')?['body/value']",
+                "where": "@or(equals(item()?['Status/Value'], 'Awaiting Review'), equals(item()?['Status/Value'], 'Escalated'))"
+              }
+            },
+            "Select_Waiting_Lines": {
+              "type": "Select",
+              "runAfter": {
+                "Filter_Still_Waiting": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": {
+                "from": "@body('Filter_Still_Waiting')",
+                "select": "@concat('<li>', item()?['Title'], ' (', item()?['Status/Value'], ')</li>')"
+              }
+            },
+            "Compose_Summary": {
+              "type": "Compose",
+              "runAfter": {
+                "Select_Waiting_Lines": [
+                  "Succeeded"
+                ]
+              },
+              "inputs": "<p><b>Daily Inquiry Summary</b></p><p>Received: @{length(outputs('Get_Items_Last_24h')?['body/value'])} (quotes @{length(body('Filter_Quotes'))}, bookings @{length(body('Filter_Bookings'))}, complaints @{length(body('Filter_Complaints'))}, spam held back @{length(body('Filter_Spam'))}).</p><p>Reply drafts ready in Outlook: @{length(body('Filter_Drafted'))}. Still waiting on a person: @{length(body('Filter_Still_Waiting'))}.</p><ul>@{join(body('Select_Waiting_Lines'), '')}</ul>"
+            },
+            "Post_Summary_To_Teams": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_teams",
+                  "operationId": "PostMessageToConversation",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                },
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Channel",
+                  "body/recipient": {
+                    "groupId": "@parameters('Team ID (g2g_TeamId)')",
+                    "channelId": "@parameters('Channel ID (g2g_ChannelId)')"
+                  },
+                  "body/messageBody": "@outputs('Compose_Summary')"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Compose_Summary": [
+                  "Succeeded"
+                ]
+              }
+            }
+          }
+        },
+        "Scope_Handle_Failure": {
+          "type": "Scope",
+          "runAfter": {
+            "Scope_Summary": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "actions": {
+            "Post_Failure_Notice_To_Teams": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_teams",
+                  "operationId": "PostMessageToConversation",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+                },
+                "parameters": {
+                  "poster": "Flow bot",
+                  "location": "Channel",
+                  "body/recipient": {
+                    "groupId": "@parameters('Team ID (g2g_TeamId)')",
+                    "channelId": "@parameters('Channel ID (g2g_ChannelId)')"
+                  },
+                  "body/messageBody": "<p><b>Flow C (Daily Summary) failed.</b> Open the <a href=\"https://make.powerautomate.com/environments/@{workflow()?['tags']?['environmentName']}/flows/@{workflow()?['name']}/runs/@{workflow()?['run']?['name']}\">run</a> to see why. No reply was drafted.</p>"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Terminate_Failed": {
+              "type": "Terminate",
+              "runAfter": {
+                "Post_Failure_Notice_To_Teams": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              },
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "IntakeFlowFailed",
+                  "message": "Flow C (Daily Summary) failed. See the Teams notice."
+                }
+              }
+            }
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
